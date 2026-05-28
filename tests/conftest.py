@@ -1,5 +1,6 @@
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -48,5 +49,5 @@ def artifact_root(regression_config: RegressionConfig) -> Iterator[Path]:
 
 
 @pytest.fixture(scope="session")
-def page_definitions() -> list[dict]:
-    return load_page_definitions(Path("tests/data"))
+def page_definitions() -> list[dict[str, Any]]:
+    return load_page_definitions(Path(__file__).parent / "data")

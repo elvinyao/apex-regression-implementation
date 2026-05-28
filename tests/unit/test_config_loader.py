@@ -81,3 +81,66 @@ visual_regions:
     assert len(pages) == 1
     assert pages[0]["page_id"] == "page_01"
     assert pages[0]["tasks"]["normal"]["expected_status"] == "SUCCESS"
+
+
+def test_load_page_definitions_raises_for_empty_data_dir(tmp_path: Path):
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+
+    try:
+        load_page_definitions(data_dir)
+    except ValueError as exc:
+        assert "No page definitions found" in str(exc)
+    else:
+        raise AssertionError("expected empty data directory to raise ValueError")
+
+
+def test_load_page_definitions_raises_for_missing_required_key(tmp_path: Path):
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    (data_dir / "page_01.yaml").write_text(
+        """
+page_id: page_01
+name: Function 01
+path: /page-01
+selectors: {}
+cleanup: {}
+tasks: {}
+api_contracts: []
+""",
+        encoding="utf-8",
+    )
+
+    try:
+        load_page_definitions(data_dir)
+    except ValueError as exc:
+        message = str(exc)
+        assert "page_01.yaml" in message
+        assert "visual_regions" in message
+    else:
+        raise AssertionError("expected missing required key to raise ValueError")
+
+
+def test_load_page_definitions_raises_for_non_mapping_yaml(tmp_path: Path):
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    (data_dir / "page_01.yaml").write_text("- page_01\n", encoding="utf-8")
+
+    try:
+        load_page_definitions(data_dir)
+    except ValueError as exc:
+        message = str(exc)
+        assert "page_01.yaml" in message
+        assert "mapping" in message
+    else:
+        raise AssertionError("expected non-mapping YAML to raise ValueError")
+
+
+def test_load_page_definitions_reads_real_data_directory():
+    data_dir = Path(__file__).parents[1] / "data"
+
+    pages = load_page_definitions(data_dir)
+    page_ids = [page["page_id"] for page in pages]
+
+    assert len(pages) == 10
+    assert len(set(page_ids)) == 10

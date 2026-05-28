@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,8 @@ def load_page_definitions(data_dir: Path) -> list[dict[str, Any]]:
     for path in sorted(data_dir.glob("page_*.yaml")):
         with path.open("r", encoding="utf-8") as file:
             data = yaml.safe_load(file)
+        if not isinstance(data, Mapping):
+            raise ValueError(f"{path} must contain a top-level mapping")
         missing = REQUIRED_PAGE_KEYS - set(data)
         if missing:
             joined = ", ".join(sorted(missing))
