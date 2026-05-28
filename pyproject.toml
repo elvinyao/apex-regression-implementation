@@ -1,0 +1,38 @@
+[project]
+name = "apex-regression-tests"
+version = "0.1.0"
+description = "Python regression tests for Oracle ADB-hosted APEX upgrade checks."
+requires-python = ">=3.13,<3.15"
+dependencies = [
+  "pytest==8.3.4",
+  "pytest-playwright==0.5.2",
+  "playwright==1.49.1",
+  "httpx==0.28.1",
+  "jsonschema==4.23.0",
+  "PyYAML==6.0.2",
+  "pytest-html==4.1.1",
+  "Pillow==11.0.0",
+]
+
+[dependency-groups]
+dev = [
+  "ruff==0.8.4",
+]
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers --strict-config"
+testpaths = ["tests"]
+markers = [
+  "ui: APEX UI tests",
+  "api: REST API contract tests",
+  "workflow: end-to-end page workflow tests",
+  "baseline: before/after artifact comparison tests"
+]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
