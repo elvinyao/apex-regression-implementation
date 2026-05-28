@@ -6,6 +6,8 @@ import pytest
 
 from tests.config import RegressionConfig
 from tests.data_loader import load_page_definitions
+from tests.reporting.artifacts import ArtifactPaths
+from tests.reporting.business_summary import BusinessSummary
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
@@ -49,5 +51,33 @@ def artifact_root(regression_config: RegressionConfig) -> Iterator[Path]:
 
 
 @pytest.fixture(scope="session")
+def artifact_paths(artifact_root: Path) -> ArtifactPaths:
+    paths = ArtifactPaths(artifact_root)
+    paths.ensure()
+    return paths
+
+
+@pytest.fixture(scope="session")
+def business_summary(
+    pytestconfig: pytest.Config,
+    regression_config: RegressionConfig,
+) -> BusinessSummary:
+    summary = BusinessSummary(
+        run_mode=regression_config.run_mode,
+        env_name=regression_config.env_name,
+    )
+    pytestconfig._regression_business_summary = summary
+    pytestconfig._regression_artifact_root = Path(regression_config.artifact_root)
+    return summary
+
+
+@pytest.fixture(scope="session")
 def page_definitions() -> list[dict[str, Any]]:
     return load_page_definitions(Path(__file__).parent / "data")
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    summary = getattr(session.config, "_regression_business_summary", None)
+    artifact_root = getattr(session.config, "_regression_artifact_root", None)
+    if summary is not None and artifact_root is not None:
+        summary.write(artifact_root)
