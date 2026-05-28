@@ -6,7 +6,7 @@
 
 **Architecture:** The suite uses pytest as the orchestration layer, Playwright Python for APEX UI automation, httpx/jsonschema for REST API contract checks, YAML files for per-page test definitions, and small reporting modules for business summaries and upgrade comparison. Page Objects isolate APEX locator instability so tests express business actions rather than DOM details.
 
-**Tech Stack:** Python 3.11+, pytest, pytest-playwright, Playwright Chromium, httpx, jsonschema, PyYAML, pytest-html, Pillow.
+**Tech Stack:** Python 3.11+, uv, pytest, pytest-playwright, Playwright Chromium, httpx, jsonschema, PyYAML, pytest-html, Pillow, ruff.
 
 ---
 
@@ -16,7 +16,7 @@ Create this structure under the repository root:
 
 ```text
 pyproject.toml
-requirements.txt
+uv.lock
 .gitignore
 .env.example
 README.md
@@ -86,7 +86,7 @@ Boundaries:
 
 **Files:**
 - Create: `pyproject.toml`
-- Create: `requirements.txt`
+- Generate: `uv.lock`
 - Create: `.gitignore`
 - Create: `.env.example`
 - Create: `README.md`
@@ -96,6 +96,27 @@ Boundaries:
 Create `pyproject.toml`:
 
 ```toml
+[project]
+name = "apex-regression-tests"
+version = "0.1.0"
+description = "Python regression tests for Oracle ADB-hosted APEX upgrade checks."
+requires-python = ">=3.11"
+dependencies = [
+  "pytest==8.3.4",
+  "pytest-playwright==0.5.2",
+  "playwright==1.49.1",
+  "httpx==0.28.1",
+  "jsonschema==4.23.0",
+  "PyYAML==6.0.2",
+  "pytest-html==4.1.1",
+  "Pillow==11.0.0",
+]
+
+[dependency-groups]
+dev = [
+  "ruff==0.8.4",
+]
+
 [tool.pytest.ini_options]
 addopts = "-ra --strict-markers --strict-config"
 testpaths = ["tests"]
@@ -110,22 +131,20 @@ pythonpath = ["."]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
 ```
 
-- [ ] **Step 2: Add runtime dependencies**
+- [ ] **Step 2: Generate lockfile**
 
-Create `requirements.txt`:
+Run:
 
-```text
-pytest==8.3.4
-pytest-playwright==0.5.2
-playwright==1.49.1
-httpx==0.28.1
-jsonschema==4.23.0
-PyYAML==6.0.2
-pytest-html==4.1.1
-Pillow==11.0.0
+```bash
+uv lock
 ```
+
+Expected: `uv.lock` is created and contains locked versions for runtime and dev dependencies.
 
 - [ ] **Step 3: Add git ignore rules**
 
@@ -170,18 +189,17 @@ Python regression tests for Oracle ADB-hosted APEX upgrade checks.
 ## Setup
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m playwright install chromium
+uv sync
+uv run playwright install chromium
 ```
 
 ## Run
 
 ```bash
-pytest tests --run-mode=regular --env=preprod --html=artifacts/regular/report.html
-pytest tests --run-mode=before --env=preprod --html=artifacts/before/report.html
-pytest tests --run-mode=after --env=preprod --compare-with=artifacts/before --html=artifacts/after/report.html
+uv run pytest tests --run-mode=regular --env=preprod --html=artifacts/regular/report.html
+uv run pytest tests --run-mode=before --env=preprod --html=artifacts/before/report.html
+uv run pytest tests --run-mode=after --env=preprod --compare-with=artifacts/before --html=artifacts/after/report.html
+uv run ruff check .
 ```
 
 Configuration is read from environment variables. See `.env.example`.
@@ -192,16 +210,17 @@ Configuration is read from environment variables. See `.env.example`.
 Run:
 
 ```bash
-python -m pip install -r requirements.txt
-python -m pip check
+uv sync --locked
+uv pip check
+uv run ruff check .
 ```
 
-Expected: dependency installation succeeds, and `pip check` reports `No broken requirements found`. If Playwright browser install is needed locally, run `python -m playwright install chromium`.
+Expected: dependency installation succeeds, `uv pip check` reports `No broken requirements found`, and ruff reports no lint errors. If Playwright browser install is needed locally, run `uv run playwright install chromium`.
 
 - [ ] **Step 7: Commit**
 
 ```bash
-git add pyproject.toml requirements.txt .gitignore .env.example README.md
+git add pyproject.toml uv.lock .gitignore .env.example README.md
 git commit -m "chore: add Python test project metadata"
 ```
 
@@ -262,7 +281,7 @@ def test_after_mode_requires_compare_with(monkeypatch):
 Run:
 
 ```bash
-pytest tests/unit/test_config_loader.py -v
+uv run pytest tests/unit/test_config_loader.py -v
 ```
 
 Expected: FAIL with `ModuleNotFoundError: No module named 'tests.config'`.
@@ -394,7 +413,7 @@ def artifact_root(regression_config: RegressionConfig) -> Iterator[Path]:
 Run:
 
 ```bash
-pytest tests/unit/test_config_loader.py -v
+uv run pytest tests/unit/test_config_loader.py -v
 ```
 
 Expected: PASS.
@@ -476,7 +495,7 @@ visual_regions:
 Run:
 
 ```bash
-pytest tests/unit/test_config_loader.py::test_load_page_definitions_reads_yaml_files -v
+uv run pytest tests/unit/test_config_loader.py::test_load_page_definitions_reads_yaml_files -v
 ```
 
 Expected: FAIL with `ModuleNotFoundError` for `tests.data_loader`.
@@ -588,7 +607,7 @@ def page_definitions() -> list[dict]:
 Run:
 
 ```bash
-pytest tests/unit/test_config_loader.py -v
+uv run pytest tests/unit/test_config_loader.py -v
 ```
 
 Expected: PASS.
@@ -647,7 +666,7 @@ def test_business_summary_writes_json_and_markdown(tmp_path):
 Run:
 
 ```bash
-pytest tests/unit/test_business_summary.py -v
+uv run pytest tests/unit/test_business_summary.py -v
 ```
 
 Expected: FAIL with `ModuleNotFoundError` for `tests.reporting`.
@@ -785,7 +804,7 @@ def business_summary(pytestconfig: pytest.Config, regression_config: RegressionC
 Run:
 
 ```bash
-pytest tests/unit/test_business_summary.py -v
+uv run pytest tests/unit/test_business_summary.py -v
 ```
 
 Expected: PASS.
@@ -875,7 +894,7 @@ def test_validate_contract_reports_schema_errors():
 Run:
 
 ```bash
-pytest tests/unit/test_contract.py -v
+uv run pytest tests/unit/test_contract.py -v
 ```
 
 Expected: FAIL with `ModuleNotFoundError` for `tests.api`.
@@ -1012,7 +1031,7 @@ def test_page_api_contracts(page_definitions, api_client, artifact_paths):
 Run:
 
 ```bash
-pytest tests/unit/test_contract.py -v
+uv run pytest tests/unit/test_contract.py -v
 ```
 
 Expected: PASS.
@@ -1189,7 +1208,7 @@ def apex_page(browser: Browser, authenticated_storage_state: str) -> Page:
 Run:
 
 ```bash
-pytest --collect-only
+uv run pytest --collect-only
 ```
 
 Expected: collection succeeds. UI tests may not exist yet.
@@ -1341,7 +1360,7 @@ def test_page_normal_and_error_workflows(
 Run:
 
 ```bash
-pytest tests/test_ui_smoke.py tests/test_page_workflows.py --collect-only
+uv run pytest tests/test_ui_smoke.py tests/test_page_workflows.py --collect-only
 ```
 
 Expected: collection succeeds.
@@ -1404,7 +1423,7 @@ Add `artifact_paths` to the test function parameters.
 Run:
 
 ```bash
-pytest tests/test_ui_smoke.py --collect-only
+uv run pytest tests/test_ui_smoke.py --collect-only
 ```
 
 Expected: collection succeeds.
@@ -1483,7 +1502,7 @@ def test_compare_business_summaries_reports_changed_status(tmp_path):
 Run:
 
 ```bash
-pytest tests/unit/test_compare_baseline.py -v
+uv run pytest tests/unit/test_compare_baseline.py -v
 ```
 
 Expected: FAIL with `ModuleNotFoundError` for `tests.reporting.compare_baseline`.
@@ -1588,7 +1607,7 @@ def test_after_run_matches_before_business_summary(regression_config):
 Run:
 
 ```bash
-pytest tests/unit/test_compare_baseline.py -v
+uv run pytest tests/unit/test_compare_baseline.py -v
 ```
 
 Expected: PASS.
@@ -1634,7 +1653,7 @@ Test data must use the `PW_REGRESSION_` prefix. UI cleanup is the default cleanu
 Run:
 
 ```bash
-pytest tests/unit -v
+uv run pytest tests/unit -v
 ```
 
 Expected: PASS.
@@ -1644,22 +1663,32 @@ Expected: PASS.
 Run:
 
 ```bash
-pytest tests --collect-only
+uv run pytest tests --collect-only
 ```
 
 Expected: collection succeeds.
 
-- [ ] **Step 4: Run regular mode against a configured APEX test environment**
+- [ ] **Step 4: Run lint**
+
+Run:
+
+```bash
+uv run ruff check .
+```
+
+Expected: PASS.
+
+- [ ] **Step 5: Run regular mode against a configured APEX test environment**
 
 Run after exporting real environment variables:
 
 ```bash
-pytest tests --run-mode=regular --env=preprod --html=artifacts/regular/report.html
+uv run pytest tests --run-mode=regular --env=preprod --html=artifacts/regular/report.html
 ```
 
 Expected: either PASS against the real test environment, or actionable failures tied to page YAML selectors and real APEX behavior.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 6: Commit**
 
 ```bash
 git add README.md docs/superpowers/specs/2026-05-29-apex-adb-playwright-regression-design.md

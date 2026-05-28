@@ -36,11 +36,13 @@ Use Python layered regression tests:
 
 - `pytest` as the test runner.
 - `pytest-playwright` and Playwright Python for UI automation.
+- `uv` for dependency locking, environment synchronization, and command execution.
 - `httpx` for REST API checks.
 - `jsonschema` for API response validation.
 - `PyYAML` for per-page test data definitions.
 - `pytest-html` for the first technical report implementation.
 - `Pillow` and `pixelmatch`-style comparison only for targeted visual checks.
+- `ruff` for linting.
 
 The CI design must stay platform independent. GitLab CI and Jenkins should only provide environment variables, run the same commands, and archive artifacts.
 
@@ -221,9 +223,9 @@ regular
 Example commands:
 
 ```bash
-pytest tests --run-mode=before --env=preprod
-pytest tests --run-mode=after --env=preprod --compare-with=artifacts/before
-pytest tests --run-mode=regular --env=preprod
+uv run pytest tests --run-mode=before --env=preprod
+uv run pytest tests --run-mode=after --env=preprod --compare-with=artifacts/before
+uv run pytest tests --run-mode=regular --env=preprod
 ```
 
 ## Configuration
@@ -294,20 +296,22 @@ Page 02 - Function B: FAIL
 
 ## CI Integration
 
-The repository should expose platform-neutral commands. GitLab CI and Jenkins should only:
+The repository should expose platform-neutral `uv` commands. GitLab CI and Jenkins should only:
 
-1. Install dependencies.
+1. Run `uv sync` to install locked dependencies.
 2. Install Playwright browsers.
 3. Provide secrets and environment variables.
-4. Run pytest.
-5. Archive artifacts.
+4. Run linting through `uv run ruff check .`.
+5. Run pytest through `uv run pytest`.
+6. Archive artifacts.
 
 Recommended command sequence for the first implementation:
 
 ```bash
-python -m pip install -r requirements.txt
-python -m playwright install --with-deps chromium
-pytest tests --run-mode=before --env=preprod
+uv sync --locked
+uv run playwright install --with-deps chromium
+uv run ruff check .
+uv run pytest tests --run-mode=before --env=preprod
 ```
 
 GitLab CI and Jenkins configuration files can be added after the test suite runs reliably from a local or test-server command line. Until then, the test command is the stable interface.
