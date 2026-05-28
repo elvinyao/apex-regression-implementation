@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from tests.config import RegressionConfig
+from tests.data_loader import load_page_definitions
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
@@ -44,3 +45,8 @@ def artifact_root(regression_config: RegressionConfig) -> Iterator[Path]:
     path = Path(regression_config.artifact_root)
     path.mkdir(parents=True, exist_ok=True)
     yield path
+
+
+@pytest.fixture(scope="session")
+def page_definitions() -> list[dict]:
+    return load_page_definitions(Path("tests/data"))

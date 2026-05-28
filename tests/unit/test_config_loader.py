@@ -1,4 +1,7 @@
+from pathlib import Path
+
 from tests.config import RegressionConfig
+from tests.data_loader import load_page_definitions
 
 
 def test_config_reads_required_environment(monkeypatch):
@@ -33,3 +36,48 @@ def test_after_mode_requires_compare_with(monkeypatch):
         assert "--compare-with is required when --run-mode=after" in str(exc)
     else:
         raise AssertionError("expected after mode to require compare_with")
+
+
+def test_load_page_definitions_reads_yaml_files(tmp_path: Path):
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    (data_dir / "page_01.yaml").write_text(
+        """
+page_id: page_01
+name: Function 01
+path: /page-01
+selectors:
+  root: "#P01_ROOT"
+  group_select: "#P01_GROUP"
+  settings_button: "#P01_SETTINGS"
+  task_input: "#P01_TASK"
+  submit_button: "#P01_SUBMIT"
+  status_region: "#P01_STATUS"
+cleanup:
+  search_text: PW_REGRESSION_PAGE_01
+tasks:
+  normal:
+    name: PW_REGRESSION_PAGE_01_NORMAL
+    expected_status: SUCCESS
+  errors:
+    - name: PW_REGRESSION_PAGE_01_ERROR_MISSING_FIELD
+      expected_status: ERROR
+api_contracts:
+  - name: task_status
+    method: GET
+    path: /tasks/{task_name}
+    expected_status: 200
+    required_headers:
+      - content-type
+visual_regions:
+  - name: status_region
+    selector: "#P01_STATUS"
+""",
+        encoding="utf-8",
+    )
+
+    pages = load_page_definitions(data_dir)
+
+    assert len(pages) == 1
+    assert pages[0]["page_id"] == "page_01"
+    assert pages[0]["tasks"]["normal"]["expected_status"] == "SUCCESS"

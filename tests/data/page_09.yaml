@@ -1,0 +1,40 @@
+page_id: page_09
+name: Function 09
+path: /page-09
+selectors:
+  root: "#P09_ROOT"
+  group_select: "#P09_GROUP"
+  settings_button: "#P09_SETTINGS"
+  task_input: "#P09_TASK"
+  submit_button: "#P09_SUBMIT"
+  status_region: "#P09_STATUS"
+  delete_button: "#P09_DELETE"
+cleanup:
+  search_text: PW_REGRESSION_PAGE_09
+tasks:
+  normal:
+    name: PW_REGRESSION_PAGE_09_NORMAL
+    expected_status: SUCCESS
+  errors:
+    - name: PW_REGRESSION_PAGE_09_ERROR_MISSING_FIELD
+      expected_status: ERROR
+api_contracts:
+  - name: task_status
+    method: GET
+    path: /tasks/{task_name}
+    expected_status: 200
+    required_headers:
+      - content-type
+    schema:
+      type: object
+      required:
+        - task_name
+        - status
+      properties:
+        task_name:
+          type: string
+        status:
+          type: string
+visual_regions:
+  - name: status_region
+    selector: "#P09_STATUS"
