@@ -34,6 +34,7 @@ Out of scope for the first release:
 
 Use Python layered regression tests:
 
+- Python 3.13 as the project interpreter.
 - `pytest` as the test runner.
 - `pytest-playwright` and Playwright Python for UI automation.
 - `uv` for dependency locking, environment synchronization, and command execution.

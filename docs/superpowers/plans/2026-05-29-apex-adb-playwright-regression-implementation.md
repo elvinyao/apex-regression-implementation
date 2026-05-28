@@ -6,7 +6,7 @@
 
 **Architecture:** The suite uses pytest as the orchestration layer, Playwright Python for APEX UI automation, httpx/jsonschema for REST API contract checks, YAML files for per-page test definitions, and small reporting modules for business summaries and upgrade comparison. Page Objects isolate APEX locator instability so tests express business actions rather than DOM details.
 
-**Tech Stack:** Python 3.11+, uv, pytest, pytest-playwright, Playwright Chromium, httpx, jsonschema, PyYAML, pytest-html, Pillow, ruff.
+**Tech Stack:** Python 3.13, uv, pytest, pytest-playwright, Playwright Chromium, httpx, jsonschema, PyYAML, pytest-html, Pillow, ruff.
 
 ---
 
@@ -16,6 +16,7 @@ Create this structure under the repository root:
 
 ```text
 pyproject.toml
+.python-version
 uv.lock
 .gitignore
 .env.example
@@ -86,6 +87,7 @@ Boundaries:
 
 **Files:**
 - Create: `pyproject.toml`
+- Create: `.python-version`
 - Generate: `uv.lock`
 - Create: `.gitignore`
 - Create: `.env.example`
@@ -100,7 +102,7 @@ Create `pyproject.toml`:
 name = "apex-regression-tests"
 version = "0.1.0"
 description = "Python regression tests for Oracle ADB-hosted APEX upgrade checks."
-requires-python = ">=3.11"
+requires-python = ">=3.13,<3.15"
 dependencies = [
   "pytest==8.3.4",
   "pytest-playwright==0.5.2",
@@ -130,13 +132,21 @@ pythonpath = ["."]
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py313"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 ```
 
-- [ ] **Step 2: Generate lockfile**
+- [ ] **Step 2: Pin the project interpreter**
+
+Create `.python-version`:
+
+```text
+3.13
+```
+
+- [ ] **Step 3: Generate lockfile**
 
 Run:
 
@@ -146,7 +156,7 @@ uv lock
 
 Expected: `uv.lock` is created and contains locked versions for runtime and dev dependencies.
 
-- [ ] **Step 3: Add git ignore rules**
+- [ ] **Step 4: Add git ignore rules**
 
 Create `.gitignore`:
 
@@ -163,7 +173,7 @@ artifacts/
 *.log
 ```
 
-- [ ] **Step 4: Add environment example**
+- [ ] **Step 5: Add environment example**
 
 Create `.env.example`:
 
@@ -177,7 +187,7 @@ ALLOW_DB_CLEANUP=false
 BASELINE_ARTIFACT_DIR=artifacts
 ```
 
-- [ ] **Step 5: Add initial README**
+- [ ] **Step 6: Add initial README**
 
 Create `README.md`:
 
@@ -189,6 +199,7 @@ Python regression tests for Oracle ADB-hosted APEX upgrade checks.
 ## Setup
 
 ```bash
+uv python install 3.13
 uv sync
 uv run playwright install chromium
 ```
@@ -205,22 +216,23 @@ uv run ruff check .
 Configuration is read from environment variables. See `.env.example`.
 ```
 
-- [ ] **Step 6: Verify dependencies are internally consistent**
+- [ ] **Step 7: Verify dependencies are internally consistent**
 
 Run:
 
 ```bash
+uv python pin 3.13
 uv sync --locked
 uv pip check
 uv run ruff check .
 ```
 
-Expected: dependency installation succeeds, `uv pip check` reports `No broken requirements found`, and ruff reports no lint errors. If Playwright browser install is needed locally, run `uv run playwright install chromium`.
+Expected: `.python-version` remains `3.13`, dependency installation succeeds, `uv pip check` reports `No broken requirements found`, and ruff reports no lint errors. If Playwright browser install is needed locally, run `uv run playwright install chromium`.
 
-- [ ] **Step 7: Commit**
+- [ ] **Step 8: Commit**
 
 ```bash
-git add pyproject.toml uv.lock .gitignore .env.example README.md
+git add pyproject.toml .python-version uv.lock .gitignore .env.example README.md
 git commit -m "chore: add Python test project metadata"
 ```
 
