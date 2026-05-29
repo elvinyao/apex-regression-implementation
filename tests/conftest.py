@@ -4,6 +4,7 @@ from typing import Any
 
 import pytest
 
+from tests.api.client import ApiClient
 from tests.config import RegressionConfig
 from tests.data_loader import load_page_definitions
 from tests.reporting.artifacts import ArtifactPaths
@@ -55,6 +56,15 @@ def artifact_paths(artifact_root: Path) -> ArtifactPaths:
     paths = ArtifactPaths(artifact_root)
     paths.ensure()
     return paths
+
+
+@pytest.fixture(scope="session")
+def api_client(regression_config: RegressionConfig) -> ApiClient:
+    return ApiClient(
+        base_url=regression_config.api_base_url,
+        username=regression_config.apex_username,
+        password=regression_config.apex_password,
+    )
 
 
 @pytest.fixture(scope="session")
