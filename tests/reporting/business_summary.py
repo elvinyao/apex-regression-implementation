@@ -2,6 +2,9 @@ import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+ACCEPTED_STATUSES = {"PASS", "FAIL", "WARN", "SKIP"}
+STATUS_PRIORITY = {"FAIL": 0, "WARN": 1, "PASS": 2, "SKIP": 3}
+
 
 @dataclass(frozen=True)
 class CheckResult:
@@ -19,7 +22,7 @@ class BusinessSummary:
         self.results: list[CheckResult] = []
 
     def add(self, result: CheckResult) -> None:
-        if result.status not in {"PASS", "FAIL", "WARN", "SKIP"}:
+        if result.status not in ACCEPTED_STATUSES:
             raise ValueError(f"Invalid check status: {result.status}")
         self.results.append(result)
 
@@ -41,10 +44,18 @@ class BusinessSummary:
 
     def to_markdown(self) -> str:
         lines = [f"# Business Summary ({self.env_name}, {self.run_mode})", ""]
+
+        grouped_results: dict[tuple[str, str], list[CheckResult]] = {}
         for result in self.results:
-            lines.append(f"Page {result.page_id} - {result.page_name}: {result.status}")
-            lines.append(f"  {result.category}: {result.status}")
-            if result.evidence:
-                lines.append(f"  evidence: {result.evidence}")
+            grouped_results.setdefault((result.page_id, result.page_name), []).append(result)
+
+        for (page_id, page_name), results in grouped_results.items():
+            page_status = min(results, key=lambda result: STATUS_PRIORITY[result.status]).status
+            lines.append(f"Page {page_id} - {page_name}: {page_status}")
+            for result in results:
+                lines.append(f"  {result.category}: {result.status}")
+                if result.evidence:
+                    lines.append(f"  evidence: {result.evidence}")
             lines.append("")
+
         return "\n".join(lines)
